@@ -144,3 +144,12 @@ jobs:
           printf 'Active task definition: %s\n' "$actual_arn"
           curl -fsS --max-time 15 "${BASE_URL%/}/v3/api-docs" \
             | jq -er '.openapi | strings | select(length > 0)'
+
+      - name: Send Discord notification
+        continue-on-error: true # 디스코드 알림 전송 실패해도 배포 결과 영향 주지 않도록 설정
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          curl -fsS -X POST "$DISCORD_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d '{"content":"✅ WAY 서버 배포가 완료되었습니다."}'
