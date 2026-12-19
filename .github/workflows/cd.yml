@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-image:
@@ -130,6 +131,7 @@ jobs:
           wait-for-service-stability: true
 
       - name: Verify deployed revision and API
+        id: verify
         if: steps.current-task.outputs.arn != ''
         shell: bash
         env:
@@ -145,11 +147,34 @@ jobs:
           curl -fsS --max-time 15 "${BASE_URL%/}/v3/api-docs" \
             | jq -er '.openapi | strings | select(length > 0)'
 
+      - name: Prepare Discord deployment summary
+        id: summary
+        if: steps.verify.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "$CI_SHA" > "$RUNNER_TEMP/verified-sha.txt"
+          payload="$(python3 .github/scripts/deployment_notification.py)"
+          printf 'payload=%s\n' "$payload" >> "$GITHUB_OUTPUT"
+
+      # 이번 실행을 비교 대상에서 제외하도록 이전 기록을 조회한 뒤 저장한다.
+      - name: Record verified deployment for the next comparison
+        if: steps.verify.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-${{ env.ECS_SERVICE }}-${{ github.run_attempt }}-${{ env.CI_SHA }}
+          path: ${{ runner.temp }}/verified-sha.txt
+          if-no-files-found: error
+
       - name: Send Discord notification
         continue-on-error: true # 디스코드 알림 전송 실패해도 배포 결과 영향 주지 않도록 설정
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PAYLOAD: >-
+            ${{ steps.summary.outputs.payload || '{"content":"✅ WAY 서버 배포가 완료되었습니다."}' }}
         run: |
           curl -fsS -X POST "$DISCORD_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
-            -d '{"content":"✅ WAY 서버 배포가 완료되었습니다."}'
+            -d "$PAYLOAD"
