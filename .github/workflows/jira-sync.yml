@@ -1,0 +1,37 @@
+name: jira-sync.yml
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Jira로 보낼 GitHub 이슈 번호
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  create-ticket:
+    name: Create Jira ticket
+    runs-on: ubuntu-latest
+    concurrency:
+      group: jira-sync-${{ github.event.issue.number || inputs.issue_number }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # 이슈 제목처럼 외부에서 정하는 값은 셸에 넣지 않고 스크립트가 API로 읽는다.
+      - name: Create Jira ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          JIRA_API_URL: ${{ vars.JIRA_API_URL }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        run: python3 .github/scripts/jira_issue_sync.py
