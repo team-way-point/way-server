@@ -188,5 +188,10 @@ nbdist/
 # Gradle Wrapper는 저장소에 포함
 !gradle/wrapper/gradle-wrapper.jar
 
+.terraform/
+*.tfstate
+*.tfstate.*
+infra/iam/
+
 # 생성형 AI에게 받은 보고서
 docs/report
