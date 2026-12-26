@@ -91,6 +91,45 @@ resource "aws_iam_role_policy" "ecs_execution" {
   })
 }
 
+# The task role is used by processes inside the running task, unlike the execution
+# role above. These permissions let the agent added by ECS Exec open an outbound
+# Session Manager channel, used to port forward to the private database
+# (see db-tunnel.sh). No inbound port is opened.
+resource "aws_iam_role" "ecs_task" {
+  name = "way-dev-ecs-task"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = local.expected_account_id }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "ecs_task" {
+  name = "way-dev-ecs-task"
+  role = aws_iam_role.ecs_task.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "ssmmessages:CreateControlChannel",
+        "ssmmessages:CreateDataChannel",
+        "ssmmessages:OpenControlChannel",
+        "ssmmessages:OpenDataChannel",
+      ]
+      Resource = "*"
+    }]
+  })
+}
+
 resource "aws_ecs_task_definition" "way" {
   family                   = "way-server"
   requires_compatibilities = ["FARGATE"]
@@ -98,6 +137,7 @@ resource "aws_ecs_task_definition" "way" {
   cpu                      = "512"
   memory                   = "1024"
   execution_role_arn       = aws_iam_role.ecs_execution.arn
+  task_role_arn            = aws_iam_role.ecs_task.arn
 
   runtime_platform {
     operating_system_family = "LINUX"
@@ -159,6 +199,9 @@ resource "aws_ecs_service" "way" {
   desired_count         = 1
   wait_for_steady_state = true
 
+  # Applies to tasks started after this is turned on.
+  enable_execute_command = true
+
   # The app needs about 40 seconds to start; do not let health checks kill it first.
   health_check_grace_period_seconds = 120
 
@@ -183,6 +226,7 @@ resource "aws_ecs_service" "way" {
     aws_lb_listener_rule.forward_from_cloudfront,
     aws_vpc_security_group_ingress_rule.ecs_from_alb,
     aws_iam_role_policy.ecs_execution,
+    aws_iam_role_policy.ecs_task,
     aws_route_table_association.ecs,
     aws_vpc_security_group_egress_rule.ecs_https,
     aws_vpc_security_group_egress_rule.ecs_to_db,
