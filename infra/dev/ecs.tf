@@ -79,11 +79,6 @@ resource "aws_iam_role_policy" "ecs_execution" {
       },
       {
         Effect   = "Allow"
-        Action   = "secretsmanager:GetSecretValue"
-        Resource = [local.way_db_master_secret_arn]
-      },
-      {
-        Effect   = "Allow"
         Action   = "ssm:GetParameters"
         Resource = values(local.signing_key_parameter_arns)
       },
@@ -92,9 +87,11 @@ resource "aws_iam_role_policy" "ecs_execution" {
 }
 
 # The task role is used by processes inside the running task, unlike the execution
-# role above. These permissions let the agent added by ECS Exec open an outbound
-# Session Manager channel, used to port forward to the private database
-# (see db-tunnel.sh). No inbound port is opened.
+# role above. It grants two things:
+# - The app reads the database secret itself. RDS rotates the master password, and
+#   a value injected at container start would go stale.
+# - The agent added by ECS Exec opens an outbound Session Manager channel, used to
+#   port forward to the private database (see db-tunnel.sh). No inbound port is opened.
 resource "aws_iam_role" "ecs_task" {
   name = "way-dev-ecs-task"
 
@@ -117,16 +114,26 @@ resource "aws_iam_role_policy" "ecs_task" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "ssmmessages:CreateControlChannel",
-        "ssmmessages:CreateDataChannel",
-        "ssmmessages:OpenControlChannel",
-        "ssmmessages:OpenDataChannel",
-      ]
-      Resource = "*"
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:DescribeSecret",
+          "secretsmanager:GetSecretValue",
+        ]
+        Resource = [local.way_db_master_secret_arn]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ssmmessages:CreateControlChannel",
+          "ssmmessages:CreateDataChannel",
+          "ssmmessages:OpenControlChannel",
+          "ssmmessages:OpenDataChannel",
+        ]
+        Resource = "*"
+      },
+    ]
   })
 }
 
@@ -155,29 +162,33 @@ resource "aws_ecs_task_definition" "way" {
     }]
 
     environment = concat(
-      [{
-        name  = "SPRING_DATASOURCE_URL"
-        value = "jdbc:mysql://${aws_db_instance.way.endpoint}/${aws_db_instance.way.db_name}?sslMode=REQUIRED"
-      }],
+      # The wrapper driver treats the username as a secret ID. It reads the current
+      # password from Secrets Manager and reads it again when MySQL rejects it.
+      [
+        {
+          name  = "SPRING_DATASOURCE_URL"
+          value = "jdbc-secretsmanager:mysql://${aws_db_instance.way.endpoint}/${aws_db_instance.way.db_name}?sslMode=REQUIRED"
+        },
+        {
+          name  = "SPRING_DATASOURCE_DRIVER_CLASS_NAME"
+          value = "com.amazonaws.secretsmanager.sql.AWSSecretsManagerMySQLDriver"
+        },
+        {
+          name  = "SPRING_DATASOURCE_USERNAME"
+          value = local.way_db_master_secret_arn
+        },
+        {
+          name  = "AWS_SECRET_JDBC_REGION"
+          value = data.aws_region.current.region
+        },
+      ],
       var.expose_api_docs ? [] : [
         { name = "SPRINGDOC_API_DOCS_ENABLED", value = "false" },
         { name = "SPRINGDOC_SWAGGER_UI_ENABLED", value = "false" },
       ],
     )
 
-    secrets = concat(
-      [
-        {
-          name      = "SPRING_DATASOURCE_USERNAME"
-          valueFrom = "${local.way_db_master_secret_arn}:username::"
-        },
-        {
-          name      = "SPRING_DATASOURCE_PASSWORD"
-          valueFrom = "${local.way_db_master_secret_arn}:password::"
-        },
-      ],
-      [for env_name, arn in local.signing_key_parameter_arns : { name = env_name, valueFrom = arn }],
-    )
+    secrets = [for env_name, arn in local.signing_key_parameter_arns : { name = env_name, valueFrom = arn }]
 
     logConfiguration = {
       logDriver = "awslogs"
