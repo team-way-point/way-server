@@ -69,4 +69,6 @@ IntelliJ에서 `local` 프로필로 Docker MySQL에 연결해 서버가 기동�
 
 `local` 프로필의 `ddl-auto: create-drop`은 Hibernate가 관리하는 테이블을 서버 시작 시 재생성하고 종료 시 삭제합니다. 해당 테이블을 유지하려면 실행 설정에서 `SPRING_JPA_HIBERNATE_DDL_AUTO=none`으로 덮어씁니다.
 
+배포 환경(기본 프로필)은 Flyway가 `src/main/resources/db/migration`의 SQL로 테이블을 만들고, Hibernate는 `ddl-auto: validate`로 엔티티와 맞는지만 검사합니다. 엔티티를 바꾸면 새 마이그레이션 파일을 함께 추가합니다. 이미 적용한 파일은 고치지 않습니다. CI는 빈 MySQL에 마이그레이션을 실행한 뒤 같은 검사를 합니다.
+
 `mysql-data` 볼륨에 DB가 저장되므로 `docker compose --env-file .env.local -f compose.local.yaml down`으로 컨테이너를 내려도 데이터는 남습니다. DB 이름과 계정, 비밀번호는 빈 볼륨을 처음 초기화할 때 적용됩니다. 기존 볼륨이 있으면 `.env.local`에서 값을 바꿔도 DB와 계정은 그대로라 healthcheck나 Spring 연결이 실패할 수 있습니다. `down --volumes`를 사용하면 볼륨과 그 안의 데이터가 삭제됩니다.

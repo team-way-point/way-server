@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 
 public record GetPickupResponse(
-        @Schema(description = "현재 픽업 상태입니다. 이동 중은 `MOVING`, 대기 중은 `WATING`으로 표시합니다.",
+        @Schema(description = "현재 픽업 상태입니다. 이동 중은 `MOVING`, 대기 중은 `WAITING`으로 표시합니다.",
                 requiredMode = Schema.RequiredMode.REQUIRED, example = "MOVING")
         PickupStatus status,
         @Schema(description = "남은 대기 시간(밀리초)입니다. 이동 중이거나 계산된 대기 시간이 없으면 `null`입니다.",

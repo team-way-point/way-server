@@ -2,6 +2,13 @@ spring:
   application:
     name: way
 
+  flyway:
+    validate-migration-naming: true
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
 way:
   pickup:
     invitation-web-base-url: ${WAY_PICKUP_INVITATION_WEB_BASE_URL:}
