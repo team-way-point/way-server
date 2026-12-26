@@ -11,6 +11,15 @@ variable "expose_api_docs" {
   nullable    = false
 }
 
+# No passenger web is deployed yet. `.invalid` is reserved and never resolves, so
+# nobody else can receive the participation code carried by an invitation link.
+variable "invitation_web_base_url" {
+  description = "Base URL of the passenger web used in invitation links. Only use a host you control."
+  type        = string
+  default     = "https://passenger-web.invalid"
+  nullable    = false
+}
+
 data "aws_region" "current" {}
 
 locals {
@@ -180,6 +189,10 @@ resource "aws_ecs_task_definition" "way" {
         {
           name  = "AWS_SECRET_JDBC_REGION"
           value = data.aws_region.current.region
+        },
+        {
+          name  = "WAY_PICKUP_INVITATION_WEB_BASE_URL"
+          value = var.invitation_web_base_url
         },
       ],
       var.expose_api_docs ? [] : [
