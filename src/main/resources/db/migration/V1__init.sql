@@ -8,8 +8,7 @@ CREATE TABLE driver_account (
     created_at        DATETIME(6),
     updated_at        DATETIME(6),
     PRIMARY KEY (driver_account_id)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
+) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE pickup (
@@ -32,8 +31,7 @@ CREATE TABLE pickup (
         FOREIGN KEY (driver_account_id) REFERENCES driver_account (driver_account_id),
     CONSTRAINT ck_pickup_status
         CHECK (pickup_status IN ('MOVING', 'WAITING'))
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
+) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE invitation (
@@ -47,8 +45,7 @@ CREATE TABLE invitation (
     CONSTRAINT uk_invitation_code_lookup_key UNIQUE (code_lookup_key),
     CONSTRAINT fk_invitation_pickup
         FOREIGN KEY (pickup_id) REFERENCES pickup (pickup_id)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
+) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE completion (
@@ -58,6 +55,5 @@ CREATE TABLE completion (
     PRIMARY KEY (pickup_id),
     CONSTRAINT fk_completion_pickup
         FOREIGN KEY (pickup_id) REFERENCES pickup (pickup_id)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
+) DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
