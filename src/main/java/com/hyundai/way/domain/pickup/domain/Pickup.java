@@ -7,8 +7,11 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -18,6 +21,8 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -28,14 +33,16 @@ import java.util.Objects;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Pickup extends BaseEntity {
 
-    @Id @GeneratedValue
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "pickup_id")
     private Long id;
 
     @Column(name = "request_id", nullable = false)
     private String requestId;
 
-    @Column(name = "pickup_status", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "pickup_status", nullable = false, length = 20)
     private PickupStatus status;
 
     @Column(name = "vehicle_number")
@@ -120,7 +127,7 @@ public class Pickup extends BaseEntity {
 
     public Long resolveRemainingWaitMs(Instant now) {
         return switch (this.status) {
-            case WATING -> calculateWaitTimeLeft(now);
+            case WAITING -> calculateWaitTimeLeft(now);
             case MOVING -> null;
         };
     }

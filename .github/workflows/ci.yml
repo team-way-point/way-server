@@ -45,6 +45,8 @@ jobs:
       - name: Build and test
         env:
           SPRING_PROFILES_ACTIVE: test
+          SPRING_FLYWAY_ENABLED: "true"
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
           SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/way_test
           SPRING_DATASOURCE_USERNAME: ${{ secrets.CI_MYSQL_USER }}
           SPRING_DATASOURCE_PASSWORD: ${{ secrets.CI_MYSQL_PASSWORD }}
