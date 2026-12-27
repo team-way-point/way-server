@@ -1,0 +1,24 @@
+// Everything except the API asks for the docs password. Listing what is public,
+// rather than what is protected, means an encoded or "..;" spelling of a docs
+// path cannot slip past. Add the WebSocket path to the public list when it exists.
+function handler(event) {
+  var request = event.request;
+
+  // Plain API paths only: no dots, percent escapes or semicolons.
+  if (/^\/api\/[A-Za-z0-9_\/-]*$/.test(request.uri)) {
+    return request;
+  }
+
+  var authorization = request.headers.authorization;
+  if (authorization && authorization.value === '${expected_authorization}') {
+    // The app does not need it, and CloudFront reaches the load balancer over HTTP.
+    delete request.headers.authorization;
+    return request;
+  }
+
+  return {
+    statusCode: 401,
+    statusDescription: 'Unauthorized',
+    headers: { 'www-authenticate': { value: 'Basic realm="way-dev-docs"' } }
+  };
+}
