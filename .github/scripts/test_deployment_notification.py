@@ -18,7 +18,7 @@ def payload(previous, commits, current=PR_49):
 
 class DeploymentHistoryTest(unittest.TestCase):
     @patch("deployment_notification.github_api")
-    def test_latest_verified_attempt_from_main_cd_is_the_baseline(self, api):
+    def test_latest_verified_attempt_from_cd_is_the_baseline(self, api):
         def marker(run_id, attempt, sha, time):
             return {
                 "id": run_id, "created_at": time, "expired": False,
@@ -26,7 +26,8 @@ class DeploymentHistoryTest(unittest.TestCase):
                 "workflow_run": {"id": run_id},
             }
 
-        cd = {"path": ".github/workflows/cd.yml", "event": "workflow_run", "head_branch": "main"}
+        # workflow_run 실행의 head_branch는 배포한 브랜치가 아니라 기본 브랜치다.
+        cd = {"path": ".github/workflows/cd.yml", "event": "workflow_run", "head_branch": "develop"}
         first = marker(12, 1, PR_47[0], "2026-12-06T11:00:00Z")
         retry = marker(11, 2, PR_42[0], "2026-12-19T06:00:00Z")
         other_workflow = marker(13, 1, PR_49[0], "2026-12-19T07:00:00Z")
@@ -49,13 +50,24 @@ class DeploymentHistoryTest(unittest.TestCase):
         api.return_value = [
             {
                 "status": "ahead", "total_commits": 2,
-                "commits": [{"sha": sha, "commit": {"message": title + "\n\n본문"}}],
+                "commits": [{"sha": sha, "parents": [{}], "commit": {"message": title + "\n\n본문"}}],
             }
             for sha, title in (PR_47, PR_49)
         ]
         self.assertEqual(compare_commits(PR_42[0], PR_49[0]), [PR_47, PR_49])
         api.return_value.pop()
         self.assertIsNone(compare_commits(PR_42[0], PR_49[0]))
+
+    @patch("deployment_notification.github_api")
+    def test_release_merge_commit_is_not_listed_as_a_change(self, api):
+        def commit(sha, title, parent_count):
+            return {"sha": sha, "parents": [{}] * parent_count, "commit": {"message": title}}
+
+        api.return_value = [{
+            "status": "ahead", "total_commits": 2,
+            "commits": [commit(*PR_49, 1), commit("a" * 40, "Merge pull request #61", 2)],
+        }]
+        self.assertEqual(compare_commits(PR_47[0], "a" * 40), [PR_49])
 
 
 class DeploymentNotificationTest(unittest.TestCase):
