@@ -5,9 +5,9 @@ variable "way_image_tag" {
 }
 
 variable "expose_api_docs" {
-  description = "Serve the OpenAPI document and Swagger UI. Keep false unless the docs are protected at the edge."
+  description = "Serve the OpenAPI document and Swagger UI, behind the password in api-docs.tf."
   type        = bool
-  default     = false
+  default     = true
   nullable    = false
 }
 
@@ -195,7 +195,11 @@ resource "aws_ecs_task_definition" "way" {
           value = var.invitation_web_base_url
         },
       ],
-      var.expose_api_docs ? [] : [
+      # A relative server URL keeps "Try it out" on the HTTPS address in the browser.
+      # The app only sees HTTP from the load balancer and would advertise http://.
+      var.expose_api_docs ? [
+        { name = "SPRINGDOC_OPEN_API_SERVERS_0_URL", value = "/" },
+        ] : [
         { name = "SPRINGDOC_API_DOCS_ENABLED", value = "false" },
         { name = "SPRINGDOC_SWAGGER_UI_ENABLED", value = "false" },
       ],
@@ -212,6 +216,10 @@ resource "aws_ecs_task_definition" "way" {
       }
     }
   }])
+
+  # Turn the docs on only after CloudFront asks for the password. If that update
+  # fails, the running task keeps them off.
+  depends_on = [aws_cloudfront_distribution.way]
 }
 
 resource "aws_ecs_service" "way" {

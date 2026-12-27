@@ -197,6 +197,15 @@ resource "aws_cloudfront_distribution" "way" {
     cached_methods           = ["GET", "HEAD"]
     cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer.id
+
+    dynamic "function_association" {
+      for_each = aws_cloudfront_function.api_docs_auth
+
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value.arn
+      }
+    }
   }
 
   restrictions {
