@@ -4,13 +4,14 @@ locals {
   api_docs_username = "way"
 }
 
-# Ends up in Terraform state and in the function code, so it is generated here
-# and used for nothing else.
-resource "random_password" "api_docs" {
+# Created by hand in Parameter Store as SecureString, so `terraform destroy`
+# leaves it alone and the team keeps the same password. To change it, edit the
+# parameter and apply. The value still reaches Terraform state and the function
+# code, so use one that protects nothing else.
+data "aws_ssm_parameter" "api_docs_password" {
   count = var.expose_api_docs ? 1 : 0
 
-  length  = 24
-  special = false
+  name = "/way/dev/api-docs-password"
 }
 
 resource "aws_cloudfront_function" "api_docs_auth" {
@@ -20,7 +21,7 @@ resource "aws_cloudfront_function" "api_docs_auth" {
   runtime = "cloudfront-js-2.0"
   publish = true
   code = templatefile("${path.module}/api-docs-auth.js.tftpl", {
-    expected_authorization = "Basic ${base64encode("${local.api_docs_username}:${random_password.api_docs[0].result}")}"
+    expected_authorization = "Basic ${base64encode("${local.api_docs_username}:${data.aws_ssm_parameter.api_docs_password[0].value}")}"
   })
 
   # The distribution must let go of the function before it can be deleted.
@@ -38,6 +39,6 @@ output "api_docs_username" {
 }
 
 output "api_docs_password" {
-  value     = one(random_password.api_docs[*].result)
+  value     = one(data.aws_ssm_parameter.api_docs_password[*].value)
   sensitive = true
 }
