@@ -29,11 +29,9 @@ def previous_verified_sha(service):
         if not match:
             continue
         run = github_api(f"actions/runs/{artifact['workflow_run']['id']}")
-        if (
-            run["path"] == ".github/workflows/cd.yml"
-            and run["event"] == "workflow_run"
-            and run["head_branch"] == "main"
-        ):
+        # workflow_run은 기본 브랜치의 cd.yml만 실행하고 head_branch도 기본 브랜치로 남는다.
+        # 배포 대상은 cd.yml의 트리거가 main으로 제한하므로 여기서 브랜치를 비교하지 않는다.
+        if run["path"] == ".github/workflows/cd.yml" and run["event"] == "workflow_run":
             return None if artifact["expired"] else match.group(1)
     return None
 
@@ -45,14 +43,15 @@ def compare_commits(previous_sha, current_sha):
         return []
 
     pages = github_api(f"compare/{previous_sha}...{current_sha}?per_page=100", paginate=True)
-    commits = [
-        (item["sha"], item["commit"]["message"].partition("\n")[0])
-        for page in pages for item in page["commits"]
-    ]
+    items = [item for page in pages for item in page["commits"]]
     # 롤백이나 일부만 조회된 이력을 신규 변경 목록으로 표시하지 않는다.
-    if not commits or pages[0]["status"] != "ahead" or len(commits) != pages[0]["total_commits"]:
+    if not items or pages[0]["status"] != "ahead" or len(items) != pages[0]["total_commits"]:
         return None
-    return commits
+    # 릴리스 병합 커밋은 변경 건수와 목록에서 뺀다.
+    return [
+        (item["sha"], item["commit"]["message"].partition("\n")[0])
+        for item in items if len(item["parents"]) < 2
+    ]
 
 
 def change_line(repo_url, sha, title):
