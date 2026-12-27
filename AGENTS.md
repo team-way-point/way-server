@@ -37,7 +37,7 @@ com.hyundai.way
 - 클래스는 `PascalCase`, 메서드·변수는 `camelCase`, 상수는 `UPPER_SNAKE_CASE`를 쓴다. 의존성은 `private final` 필드에 생성자로 주입하고, 단순 생성자에는 `@RequiredArgsConstructor`를 사용한다. 서비스는 구체 클래스로 시작한다. [Java와 Spring 규칙](CONTRIBUTING.md#java와-spring)
 - JPA 엔티티의 클래스 이름은 단수 명사로 짓는다. 필요한 접근자에 `@Getter`를 사용하고 기본 생성자는 `protected`로 둔다. 상태 변경에는 `startWaiting()`처럼 업무 의도가 드러나는 메서드를 사용한다.
 - REST 경로는 `/api/v1`로 시작하고 컬렉션은 소문자 복수 명사, JSON 필드는 `camelCase`를 쓴다. 요청과 응답은 `record` DTO로 정의하고, 본문이 있는 성공 응답은 API별 DTO를 직접 반환한다. 업무 오류는 소유 도메인의 예외와 오류 코드로 정의하고 `GlobalExceptionHandler`에서 공통 오류 응답으로 처리한다. [REST API와 오류 규칙](CONTRIBUTING.md#rest-api와-오류)
-- PR은 목적 하나를 담아 `main`을 대상으로 연다. 제목은 `[Feat]`, `[Fix]`, `[Chore]`, `[Docs]`, `[Refactor]` 중 하나로 시작하고 이모지는 생략한다. 변경 이유, 클라이언트 연동 영향, 검증 방법과 결과를 기록한다. 병합은 squash 방식으로 진행하고 PR 제목을 커밋 제목으로 사용한다. [브랜치와 PR 규칙](CONTRIBUTING.md#브랜치와-pr)
+- PR은 목적 하나를 담아 `develop`을 대상으로 연다. `main`은 배포 기준이며 `develop`에서 여는 릴리스 PR만 받는다. 제목은 `[Feat]`, `[Fix]`, `[Chore]`, `[Docs]`, `[Refactor]` 중 하나로 시작하고 이모지는 생략한다. 변경 이유, 클라이언트 연동 영향, 검증 방법과 결과를 기록한다. 병합은 squash 방식으로 진행하고 PR 제목을 커밋 제목으로 사용한다. 릴리스 PR만 merge commit으로 병합한다. [브랜치와 PR 규칙](CONTRIBUTING.md#브랜치와-pr)
 
 ## 실행과 검증
 

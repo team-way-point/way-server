@@ -1,16 +1,16 @@
 <!--
-- 대상 브랜치: main
+- 대상 브랜치: develop (릴리스 PR만 develop → main)
 - 제목: [Feat], [Fix], [Chore], [Docs], [Refactor] 중 하나를 사용합니다. 예: [Feat] 픽업 조회 API 추가
 - 제목은 Squash 커밋에 사용하므로 이모지 없이 변경 목적을 적어주세요.
 - 한 가지 목적을 기준으로 PR을 나눠주세요.
-- 서버 담당자가 변경 내용을 검증하고, 설정된 필수 검사가 있다면 통과를 확인한 뒤 Squash merge 합니다.
+- 서버 담당자가 변경 내용을 검증하고, 설정된 필수 검사가 있다면 통과를 확인한 뒤 Squash merge 합니다. 릴리스 PR은 merge commit으로 병합합니다.
 -->
 
 <!--
 
 ✅ PR 올리기 전 체크리스트
 
-1. PR의 base branch가 main인지 확인해주세요.
+1. PR의 base branch가 develop인지 확인해주세요. main은 릴리스 PR만 대상으로 합니다.
 2. PR 제목에는 태그를 사용하고 이모지는 사용하지 말아주세요. 예: [Feat] 로그인 API 제작
    - [Feat], [Fix], [Chore], [Docs], [Refactor]
    - PR 제목은 최종 Squash 커밋 제목에도 사용합니다.
